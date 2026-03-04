@@ -1,20 +1,35 @@
 const express = require('express');
 const db = require('./database');
+const session = require('express-session');
+const Keycloak = require('keycloak-connect');
+const memoryStore = new session.MemoryStore();
 
 const app = express();
 const PORT = 3000;
 
 app.use(express.json());
-
-// Route GET toutes les personnes (ajoutée pour faciliter les tests)
-app.get("/personnes", (req, res) => {
-    db.all("SELECT * FROM personnes", [], (err, rows) => {
-        if (err) {
-            res.status(400).json({ "error": err.message });
-            return;
-        }
-        res.json({ "message": "success", "data": rows });
-    });
+app.use(session({
+secret: 'api-secret',
+resave: false,
+saveUninitialized: true,
+store: memoryStore
+}));
+// Configuration de Keycloak
+const keycloak = new Keycloak({ store: memoryStore }, './keycloak-config.json');
+app.use(keycloak.middleware());
+// Exemple : Protéger une route avec Keycloak
+app.get('/secure', keycloak.protect(), (req, res) => {
+res.json({ message: 'Vous êtes authentifié !' });
+});
+// Route GET toutes les personnes 
+app.get('/personnes', keycloak.protect(), (req, res) => { // Protéger la route avec Keycloak
+db.all("SELECT * FROM personnes", [], (err, rows) => {
+if (err) {
+res.status(400).json({ "error": err.message });
+return;
+}
+res.json({ "message": "success", "data": rows });
+});
 });
 
 // Récupérer une personne par ID
