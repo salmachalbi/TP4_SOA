@@ -33,7 +33,7 @@ res.json({ "message": "success", "data": rows });
 });
 
 // Récupérer une personne par ID
-app.get("/personnes/:id", (req, res) => {
+app.get("/personnes/:id", keycloak.protect(), (req, res) => {
     const id = req.params.id;
     db.get("SELECT * FROM personnes WHERE id = ?", [id], (err, row) => {
         if (err) {
@@ -45,7 +45,7 @@ app.get("/personnes/:id", (req, res) => {
 });
 
 // Créer une nouvelle personne avec adresse 
-app.post("/personnes", (req, res) => {
+app.post("/personnes", keycloak.protect(), (req, res) => {
     const { nom, adresse } = req.body;  // Récupérer nom et adresse du corps de la requête
     db.run('INSERT INTO personnes (nom, adresse) VALUES (?, ?)', 
         [nom, adresse], 
@@ -62,7 +62,7 @@ app.post("/personnes", (req, res) => {
 });
 
 // Mettre à jour une personne avec adresse
-app.put('/personnes/:id', (req, res) => {
+app.put('/personnes/:id', keycloak.protect(), (req, res) => {
     const id = req.params.id;
     const { nom, adresse } = req.body;
     db.run(`UPDATE personnes SET nom = ?, adresse = ? WHERE id = ?`, 
@@ -77,7 +77,7 @@ app.put('/personnes/:id', (req, res) => {
 });
 
 // Supprimer une personne
-app.delete('/personnes/:id', (req, res) => {
+app.delete('/personnes/:id', keycloak.protect(), (req, res) => {
     const id = req.params.id;
     db.run(`DELETE FROM personnes WHERE id = ?`, id, function(err) {
         if (err) {
